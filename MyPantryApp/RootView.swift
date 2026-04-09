@@ -1,11 +1,11 @@
 import SwiftUI
 
-struct ContentView: View {
+struct RootView: View {
     var body: some View {
         HomeView()
     }
 }
 
 #Preview {
-    ContentView()
+    RootView()
 }
