@@ -189,7 +189,7 @@ struct RecipesView: View {
         ]
     }
     func saveRecipesToStorage() {
-        saveRecipes(recipes)
+        StorageService.saveRecipes(recipes)
     }
 
     func loadRecipes() {

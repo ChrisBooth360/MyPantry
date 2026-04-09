@@ -35,16 +35,16 @@ struct MealPlannerView: View {
         }
         .navigationTitle("Meal Planner")
         .onAppear {
-            mealPlan = loadMealPlan()
-            recipes = loadSavedRecipes().sorted { $0.name < $1.name }
+            mealPlan = StorageService.loadMealPlan()
+            recipes = StorageService.loadRecipes().sorted { $0.name < $1.name }
         }
         .onChange(of: mealPlan) {
-            saveMealPlan(mealPlan)
+            StorageService.saveMealPlan(mealPlan)
         }
     }
     
     func addWeekIngredientsToShoppingList() {
-        var currentShoppingItems = loadShoppingItems()
+        var currentShoppingItems = StorageService.loadShoppingItems()
 
         var existingNames = Set(
             currentShoppingItems.map {
@@ -78,6 +78,6 @@ struct MealPlannerView: View {
         }
 
         currentShoppingItems.append(contentsOf: newItems)
-        saveShoppingItems(currentShoppingItems)
+        StorageService.saveShoppingItems(currentShoppingItems)
     }
 }

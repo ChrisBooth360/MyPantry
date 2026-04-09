@@ -66,10 +66,10 @@ struct PantryView: View {
         }
         .navigationTitle("My Pantry")
         .onAppear {
-            pantryItems = loadPantryItems()
+            pantryItems = StorageService.loadPantryItems()
         }
         .onChange(of: pantryItems) {
-            savePantryItems(pantryItems)
+            StorageService.savePantryItems(pantryItems)
         }
         .alert("Item already exists", isPresented: $showingDuplicateAlert) {
             Button("OK", role: .cancel) { }
@@ -106,7 +106,7 @@ struct PantryView: View {
         newItemName = ""
         newQuantity = ""
         selectedCategory = "Pantry"
-        savePantryItems(pantryItems)
+        StorageService.savePantryItems(pantryItems)
     }
 
     func deleteGroupedItems(offsets: IndexSet, items groupItems: [PantryItem]) {
@@ -116,7 +116,7 @@ struct PantryView: View {
                 pantryItems.remove(at: index)
             }
         }
-        savePantryItems(pantryItems)
+        StorageService.savePantryItems(pantryItems)
     }
     func binding(for item: PantryItem) -> Binding<PantryItem> {
         guard let index = pantryItems.firstIndex(where: { $0.id == item.id }) else {

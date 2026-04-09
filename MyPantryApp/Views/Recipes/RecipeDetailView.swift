@@ -116,7 +116,7 @@ struct RecipeDetailView: View {
     }
 
     func autoCheckPantryIngredients() {
-        let pantryItems = loadPantryItems()
+        let pantryItems = StorageService.loadPantryItems()
         let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
 
         for index in recipe.ingredients.indices {
@@ -133,7 +133,7 @@ struct RecipeDetailView: View {
     }
 
     func addIngredientsToShoppingList() {
-        var currentShoppingItems = loadShoppingItems()
+        var currentShoppingItems = StorageService.loadShoppingItems()
 
         let existingNames = currentShoppingItems.map {
             normalizeIngredientName($0.name)
@@ -157,7 +157,7 @@ struct RecipeDetailView: View {
             }
 
         currentShoppingItems.append(contentsOf: newItems)
-        saveShoppingItems(currentShoppingItems)
+        StorageService.saveShoppingItems(currentShoppingItems)
 
         if newItems.isEmpty {
             shoppingAlertMessage = "Everything missing from this recipe is already on your shopping list."

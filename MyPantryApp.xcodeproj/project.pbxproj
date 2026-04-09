@@ -16,7 +16,6 @@
 		8179D3902F8840E60062C38E /* MealPlannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3772F8840E60062C38E /* MealPlannerView.swift */; };
 		8179D3912F8840E60062C38E /* RecipeIngredient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3702F8840E60062C38E /* RecipeIngredient.swift */; };
 		8179D3922F8840E60062C38E /* AddRecipeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D37C2F8840E60062C38E /* AddRecipeView.swift */; };
-		8179D3932F8840E60062C38E /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D36B2F8840E60062C38E /* Storage.swift */; };
 		8179D3942F8840E60062C38E /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3692F8840E60062C38E /* Constants.swift */; };
 		8179D3952F8840E60062C38E /* MealPlanDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D36D2F8840E60062C38E /* MealPlanDay.swift */; };
 		8179D3962F8840E60062C38E /* IngredientMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D36A2F8840E60062C38E /* IngredientMatching.swift */; };
@@ -37,7 +36,6 @@
 		8179D2952F7D04EC0062C38E /* My Pantry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "My Pantry.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		8179D3692F8840E60062C38E /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		8179D36A2F8840E60062C38E /* IngredientMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientMatching.swift; sourceTree = "<group>"; };
-		8179D36B2F8840E60062C38E /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		8179D36D2F8840E60062C38E /* MealPlanDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlanDay.swift; sourceTree = "<group>"; };
 		8179D36E2F8840E60062C38E /* PantryItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PantryItem.swift; sourceTree = "<group>"; };
 		8179D36F2F8840E60062C38E /* Recipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recipe.swift; sourceTree = "<group>"; };
@@ -60,6 +58,14 @@
 		8179D3872F8840E60062C38E /* MyPantryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyPantryApp.swift; sourceTree = "<group>"; };
 		8179D3882F8840E60062C38E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		8179D3A22F8844850062C38E /* Services */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Services;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		8179D2922F7D04EC0062C38E /* Frameworks */ = {
@@ -100,7 +106,6 @@
 			children = (
 				8179D3692F8840E60062C38E /* Constants.swift */,
 				8179D36A2F8840E60062C38E /* IngredientMatching.swift */,
-				8179D36B2F8840E60062C38E /* Storage.swift */,
 			);
 			path = Helper;
 			sourceTree = "<group>";
@@ -180,6 +185,7 @@
 		8179D3892F8840E60062C38E /* MyPantryApp */ = {
 			isa = PBXGroup;
 			children = (
+				8179D3A22F8844850062C38E /* Services */,
 				8179D3682F8840E60062C38E /* Assets */,
 				8179D36C2F8840E60062C38E /* Helper */,
 				8179D3722F8840E60062C38E /* Models */,
@@ -205,6 +211,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				8179D3A22F8844850062C38E /* Services */,
 			);
 			name = MyPantryApp;
 			packageProductDependencies = (
@@ -271,7 +280,6 @@
 				8179D3902F8840E60062C38E /* MealPlannerView.swift in Sources */,
 				8179D3912F8840E60062C38E /* RecipeIngredient.swift in Sources */,
 				8179D3922F8840E60062C38E /* AddRecipeView.swift in Sources */,
-				8179D3932F8840E60062C38E /* Storage.swift in Sources */,
 				8179D3942F8840E60062C38E /* Constants.swift in Sources */,
 				8179D3952F8840E60062C38E /* MealPlanDay.swift in Sources */,
 				8179D3962F8840E60062C38E /* IngredientMatching.swift in Sources */,

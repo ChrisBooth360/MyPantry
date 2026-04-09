@@ -100,10 +100,10 @@ struct ShoppingListView: View {
             }
         }
         .onAppear {
-            shoppingItems = loadShoppingItems()
+            shoppingItems = StorageService.loadShoppingItems()
         }
         .onChange(of: shoppingItems) {
-            saveShoppingItems(shoppingItems)
+            StorageService.saveShoppingItems(shoppingItems)
         }
         .alert("Clear checked items?", isPresented: $showingClearCheckedAlert) {
             Button("Cancel", role: .cancel) { }
@@ -166,13 +166,13 @@ struct ShoppingListView: View {
         newItemName = ""
         newQuantity = ""
         selectedCategory = "Produce"
-        saveShoppingItems(shoppingItems)
+        StorageService.saveShoppingItems(shoppingItems)
     }
 
     func toggleItem(_ item: ShoppingItem) {
         if let index = shoppingItems.firstIndex(of: item) {
             shoppingItems[index].isChecked.toggle()
-            saveShoppingItems(shoppingItems)
+            StorageService.saveShoppingItems(shoppingItems)
         }
     }
     func binding(for item: ShoppingItem) -> Binding<ShoppingItem> {
@@ -189,20 +189,20 @@ struct ShoppingListView: View {
                 shoppingItems.remove(at: index)
             }
         }
-        saveShoppingItems(shoppingItems)
+        StorageService.saveShoppingItems(shoppingItems)
     }
     func clearCheckedItems() {
         shoppingItems.removeAll { $0.isChecked }
-        saveShoppingItems(shoppingItems)
+        StorageService.saveShoppingItems(shoppingItems)
     }
 
     func clearAllItems() {
         shoppingItems.removeAll()
-        saveShoppingItems(shoppingItems)
+        StorageService.saveShoppingItems(shoppingItems)
     }
     
     func moveCheckedItemsToPantry() {
-        var currentPantryItems = loadPantryItems()
+        var currentPantryItems = StorageService.loadPantryItems()
 
         var existingPantryNames = Set(
             currentPantryItems.map {
@@ -232,9 +232,9 @@ struct ShoppingListView: View {
         }
 
         currentPantryItems.append(contentsOf: newPantryItems)
-        savePantryItems(currentPantryItems)
+        StorageService.savePantryItems(currentPantryItems)
 
         shoppingItems.removeAll { $0.isChecked }
-        saveShoppingItems(shoppingItems)
+        StorageService.saveShoppingItems(shoppingItems)
     }
 }

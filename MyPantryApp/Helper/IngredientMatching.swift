@@ -37,7 +37,7 @@ func normalizeIngredientName(_ text: String) -> String {
 }
 
 func missingIngredientCount(for recipe: Recipe) -> Int {
-    let pantryItems = loadPantryItems()
+    let pantryItems = StorageService.loadPantryItems()
     let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
 
     let missingIngredients = recipe.ingredients.filter { ingredient in
@@ -56,7 +56,7 @@ func missingIngredientCount(for recipe: Recipe) -> Int {
 }
 
 func missingIngredients(for recipe: Recipe) -> [String] {
-    let pantryItems = loadPantryItems()
+    let pantryItems = StorageService.loadPantryItems()
     let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
 
     return recipe.ingredients.compactMap { ingredient in
