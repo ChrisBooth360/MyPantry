@@ -155,6 +155,42 @@ func normalizeIngredientName(_ text: String) -> String {
     return singularWords.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
+func missingIngredientCount(for recipe: Recipe) -> Int {
+    let pantryItems = loadPantryItems()
+    let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
+
+    let missingIngredients = recipe.ingredients.filter { ingredient in
+        let normalizedIngredient = normalizeIngredientName(ingredient.name)
+
+        let foundInPantry = pantryNames.contains { pantryName in
+            pantryName == normalizedIngredient ||
+            pantryName.contains(normalizedIngredient) ||
+            normalizedIngredient.contains(pantryName)
+        }
+
+        return !foundInPantry
+    }
+
+    return missingIngredients.count
+}
+
+func missingIngredients(for recipe: Recipe) -> [String] {
+    let pantryItems = loadPantryItems()
+    let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
+
+    return recipe.ingredients.compactMap { ingredient in
+        let normalizedIngredient = normalizeIngredientName(ingredient.name)
+
+        let foundInPantry = pantryNames.contains { pantryName in
+            pantryName == normalizedIngredient ||
+            pantryName.contains(normalizedIngredient) ||
+            normalizedIngredient.contains(pantryName)
+        }
+
+        return foundInPantry ? nil : ingredient.name
+    }
+}
+
 struct ContentView: View {
     var body: some View {
         NavigationStack {
@@ -295,6 +331,9 @@ struct ShoppingListView: View {
     @State private var selectedCategory = "Produce"
     @State private var showingClearCheckedAlert = false
     @State private var showingClearAllAlert = false
+    @State private var showingDuplicateAlert = false
+    @State private var pendingDuplicateItem: ShoppingItem?
+    @State private var itemToEdit: ShoppingItem?
 
     var groupedItems: [(category: String, items: [ShoppingItem])] {
         shoppingCategories.compactMap { category in
@@ -328,29 +367,32 @@ struct ShoppingListView: View {
                 ForEach(groupedItems, id: \.category) { group in
                     Section(group.category) {
                         ForEach(group.items) { item in
-                            HStack {
-                                Button {
-                                    toggleItem(item)
-                                } label: {
-                                    Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
-                                        .foregroundColor(item.isChecked ? .green : .secondary)
-                                }
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(item.name)
-                                        .strikethrough(item.isChecked)
-                                        .foregroundColor(item.isChecked ? .secondary : .primary)
-
-                                    if !item.quantity.isEmpty {
-                                        Text(item.quantity)
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
+                            NavigationLink(destination: EditShoppingItemView(item: binding(for: item))) {
+                                HStack {
+                                    Button {
+                                        toggleItem(item)
+                                    } label: {
+                                        Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
+                                            .foregroundColor(item.isChecked ? .green : .secondary)
                                     }
-                                }
+                                    .buttonStyle(.plain)
 
-                                Spacer()
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(item.name)
+                                            .strikethrough(item.isChecked)
+                                            .foregroundColor(item.isChecked ? .secondary : .primary)
+
+                                        if !item.quantity.isEmpty {
+                                            Text(item.quantity)
+                                                .font(.subheadline)
+                                                .foregroundColor(.secondary)
+                                        }
+                                    }
+
+                                    Spacer()
+                                }
+                                .padding(.vertical, 4)
                             }
-                            .padding(.vertical, 4)
                         }
                         .onDelete { offsets in
                             deleteGroupedItems(offsets: offsets, items: group.items)
@@ -406,6 +448,19 @@ struct ShoppingListView: View {
         } message: {
             Text("This will permanently remove every item from your shopping list.")
         }
+        .alert("Item already exists", isPresented: $showingDuplicateAlert) {
+            Button("Cancel", role: .cancel) { }
+
+            Button("Update Existing") {
+                itemToEdit = pendingDuplicateItem
+                pendingDuplicateItem = nil
+            }
+        } message: {
+            Text("This item is already on your shopping list. Would you like to update the existing item instead?")
+        }
+        .sheet(item: $itemToEdit) { item in
+            ShoppingItemEditWrapper(item: item, shoppingItems: $shoppingItems)
+        }
     }
 
     func addItem() {
@@ -413,6 +468,16 @@ struct ShoppingListView: View {
         let trimmedQuantity = newQuantity.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmedName.isEmpty else { return }
+
+        let normalizedNewName = normalizeIngredientName(trimmedName)
+
+        if let existingItem = shoppingItems.first(where: {
+            normalizeIngredientName($0.name) == normalizedNewName
+        }) {
+            pendingDuplicateItem = existingItem
+            showingDuplicateAlert = true
+            return
+        }
 
         shoppingItems.append(
             ShoppingItem(
@@ -434,6 +499,12 @@ struct ShoppingListView: View {
             saveShoppingItems(shoppingItems)
         }
     }
+    func binding(for item: ShoppingItem) -> Binding<ShoppingItem> {
+        guard let index = shoppingItems.firstIndex(where: { $0.id == item.id }) else {
+            fatalError("Shopping item not found")
+        }
+        return $shoppingItems[index]
+    }
 
     func deleteGroupedItems(offsets: IndexSet, items groupItems: [ShoppingItem]) {
         for offset in offsets {
@@ -453,6 +524,7 @@ struct ShoppingListView: View {
         shoppingItems.removeAll()
         saveShoppingItems(shoppingItems)
     }
+    
     func moveCheckedItemsToPantry() {
         var currentPantryItems = loadPantryItems()
 
@@ -488,6 +560,67 @@ struct ShoppingListView: View {
 
         shoppingItems.removeAll { $0.isChecked }
         saveShoppingItems(shoppingItems)
+    }
+}
+
+struct ShoppingItemEditWrapper: View {
+    let item: ShoppingItem
+    @Binding var shoppingItems: [ShoppingItem]
+
+    var body: some View {
+        if let index = shoppingItems.firstIndex(where: { $0.id == item.id }) {
+            EditShoppingItemView(item: $shoppingItems[index])
+        } else {
+            Text("Item not found")
+        }
+    }
+}
+
+struct EditShoppingItemView: View {
+    @Binding var item: ShoppingItem
+    @Environment(\.dismiss) var dismiss
+
+    @State private var name = ""
+    @State private var quantity = ""
+    @State private var category = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Item Info") {
+                    TextField("Item Name", text: $name)
+                    TextField("Quantity", text: $quantity)
+
+                    Picker("Category", selection: $category) {
+                        ForEach(shoppingCategories, id: \.self) { category in
+                            Text(category)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Edit Shopping Item")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        item.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        item.quantity = quantity.trimmingCharacters(in: .whitespacesAndNewlines)
+                        item.category = category
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                name = item.name
+                quantity = item.quantity
+                category = item.category
+            }
+        }
     }
 }
 
@@ -755,6 +888,7 @@ struct RecipesView: View {
     @State private var searchText = ""
     @State private var selectedCategory = "All"
     @State private var showFavoritesOnly = false
+    @State private var showReadyToMakeOnly = false
     
     var categories: [String] {
         ["All"] + recipeCategories.filter { category in
@@ -768,8 +902,9 @@ struct RecipesView: View {
                 let matchesSearch = searchText.isEmpty || recipe.name.localizedCaseInsensitiveContains(searchText)
                 let matchesCategory = selectedCategory == "All" || recipe.category == selectedCategory
                 let matchesFavorite = !showFavoritesOnly || recipe.isFavorite
+                let matchesReadyToMake = !showReadyToMakeOnly || missingIngredientCount(for: recipe) == 0
 
-                return matchesSearch && matchesCategory && matchesFavorite
+                return matchesSearch && matchesCategory && matchesFavorite && matchesReadyToMake
             }
             .sorted { first, second in
                 let firstCategoryIndex = recipeCategories.firstIndex(of: first.category) ?? recipeCategories.count
@@ -800,8 +935,14 @@ struct RecipesView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
 
-                Toggle(isOn: $showFavoritesOnly) {
-                    Label("Show Favorites Only", systemImage: "star.fill")
+                VStack(spacing: 8) {
+                    Toggle(isOn: $showFavoritesOnly) {
+                        Label("Show Favorites Only", systemImage: "star.fill")
+                    }
+
+                    Toggle(isOn: $showReadyToMakeOnly) {
+                        Label("Ready to Make Only", systemImage: "checkmark.circle.fill")
+                    }
                 }
                 .padding(.horizontal)
 
@@ -811,8 +952,22 @@ struct RecipesView: View {
                             ForEach(group.recipes) { recipe in
                                 NavigationLink(destination: RecipeDetailView(recipe: binding(for: recipe))) {
                                     HStack {
-                                        Text(recipe.name)
-                                            .font(.headline)
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(recipe.name)
+                                                .font(.headline)
+
+                                            let missingCount = missingIngredientCount(for: recipe)
+
+                                            if missingCount == 0 {
+                                                Text("Ready to make")
+                                                    .font(.subheadline)
+                                                    .foregroundColor(.green)
+                                            } else {
+                                                Text("Missing \(missingCount) ingredient\(missingCount == 1 ? "" : "s")")
+                                                    .font(.subheadline)
+                                                    .foregroundColor(.orange)
+                                            }
+                                        }
 
                                         Spacer()
 
@@ -821,6 +976,7 @@ struct RecipesView: View {
                                                 .foregroundColor(.yellow)
                                         }
                                     }
+                                    .padding(.vertical, 6)
                                     .padding(.vertical, 6)
                                 }
                             }
@@ -931,6 +1087,12 @@ struct RecipesView: View {
 struct RecipeDetailView: View {
     @Binding var recipe: Recipe
     @State private var showingEditRecipe = false
+    @State private var showingShoppingAlert = false
+    @State private var shoppingAlertMessage = ""
+
+    var missingCount: Int {
+        recipe.ingredients.filter { !$0.isChecked }.count
+    }
 
     var body: some View {
         ScrollView {
@@ -943,24 +1105,25 @@ struct RecipeDetailView: View {
                     .font(.headline)
                     .foregroundColor(.secondary)
 
-                Button {
-                    addIngredientsToShoppingList()
-                } label: {
-                    Label("Add Ingredients to Shopping List", systemImage: "cart.badge.plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.green.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                }
-                .buttonStyle(.plain)
-
                 Divider()
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Ingredients")
                         .font(.title2)
                         .fontWeight(.semibold)
+
+                    if missingCount == 0 {
+                        Label("Ready to make", systemImage: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                            .font(.subheadline)
+                    } else {
+                        Label(
+                            "\(missingCount) missing ingredient\(missingCount == 1 ? "" : "s")",
+                            systemImage: "cart.badge.plus"
+                        )
+                        .foregroundColor(.orange)
+                        .font(.subheadline)
+                    }
 
                     ForEach($recipe.ingredients) { $ingredient in
                         Button {
@@ -979,6 +1142,19 @@ struct RecipeDetailView: View {
                         }
                         .buttonStyle(.plain)
                     }
+
+                    Button {
+                        addIngredientsToShoppingList()
+                    } label: {
+                        Label("Add Missing Ingredients to Shopping List", systemImage: "cart.badge.plus")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.green.opacity(0.15))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 8)
                 }
 
                 Divider()
@@ -1000,12 +1176,6 @@ struct RecipeDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    checkPantryAgainstRecipe()
-                } label: {
-                    Image(systemName: "checklist")
-                }
-
-                Button {
                     recipe.isFavorite.toggle()
                 } label: {
                     Image(systemName: recipe.isFavorite ? "star.fill" : "star")
@@ -1019,11 +1189,18 @@ struct RecipeDetailView: View {
         .sheet(isPresented: $showingEditRecipe) {
             EditRecipeView(recipe: $recipe)
         }
+        .onAppear {
+            autoCheckPantryIngredients()
+        }
+        .alert("Shopping List Updated", isPresented: $showingShoppingAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(shoppingAlertMessage)
+        }
     }
-    
-    func checkPantryAgainstRecipe() {
-        let pantryItems = loadPantryItems()
 
+    func autoCheckPantryIngredients() {
+        let pantryItems = loadPantryItems()
         let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
 
         for index in recipe.ingredients.indices {
@@ -1035,25 +1212,24 @@ struct RecipeDetailView: View {
                 ingredientName.contains(pantryName)
             }
 
-            if matchFound {
-                recipe.ingredients[index].isChecked = true
-            }
+            recipe.ingredients[index].isChecked = matchFound
         }
     }
-    
+
     func addIngredientsToShoppingList() {
         var currentShoppingItems = loadShoppingItems()
 
         let existingNames = currentShoppingItems.map {
-            $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            normalizeIngredientName($0.name)
         }
 
         let newItems = recipe.ingredients
             .filter { !$0.isChecked }
             .compactMap { ingredient -> ShoppingItem? in
                 let cleanedIngredient = ingredient.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                let normalizedIngredient = normalizeIngredientName(cleanedIngredient)
 
-                guard !existingNames.contains(cleanedIngredient.lowercased()) else {
+                guard !existingNames.contains(normalizedIngredient) else {
                     return nil
                 }
 
@@ -1066,6 +1242,16 @@ struct RecipeDetailView: View {
 
         currentShoppingItems.append(contentsOf: newItems)
         saveShoppingItems(currentShoppingItems)
+
+        if newItems.isEmpty {
+            shoppingAlertMessage = "Everything missing from this recipe is already on your shopping list."
+        } else if newItems.count == 1 {
+            shoppingAlertMessage = "1 ingredient was added to your shopping list."
+        } else {
+            shoppingAlertMessage = "\(newItems.count) ingredients were added to your shopping list."
+        }
+
+        showingShoppingAlert = true
     }
 }
 
