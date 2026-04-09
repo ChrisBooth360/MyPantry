@@ -1,0 +1,9 @@
+import Foundation
+
+struct ShoppingItem: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var name: String
+    var quantity: String
+    var category: String
+    var isChecked: Bool = false
+}
