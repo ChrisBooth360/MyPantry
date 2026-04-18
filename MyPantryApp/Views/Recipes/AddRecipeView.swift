@@ -45,7 +45,9 @@ struct AddRecipeView: View {
                     Button("Save") {
                         let ingredients = ingredientsText
                             .split(separator: "\n")
-                            .map { RecipeIngredient(name: String($0)) }
+                            .map { line in
+                                RecipeIngredient(name: String(line).trimmingCharacters(in: .whitespaces))
+                            }
 
                         let steps = stepsText
                             .split(separator: "\n")

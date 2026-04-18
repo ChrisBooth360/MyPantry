@@ -200,4 +200,18 @@ struct RecipesView: View {
             loadStarterRecipes()
         }
     }
+    func isIngredientInPantry(_ ingredient: RecipeIngredient) -> Bool {
+        let pantryItems = StorageService.loadPantryItems()
+        let pantryNormalized = pantryItems.map {
+            normalizeIngredientName($0.name)
+        }
+
+        let normalized = normalizeIngredientName(ingredient.name)
+
+        return pantryNormalized.contains {
+            $0 == normalized ||
+            $0.contains(normalized) ||
+            normalized.contains($0)
+        }
+    }
 }

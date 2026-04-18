@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		81377F762F93C50D00627792 /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 81377F752F93C50000627792 /* .gitignore */; };
 		8179D38A2F8840E60062C38E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8179D3862F8840E60062C38E /* Assets.xcassets */; };
 		8179D38B2F8840E60062C38E /* ShoppingItemEditWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3822F8840E60062C38E /* ShoppingItemEditWrapper.swift */; };
 		8179D38C2F8840E60062C38E /* ShoppingListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3832F8840E60062C38E /* ShoppingListView.swift */; };
@@ -30,9 +31,11 @@
 		8179D39F2F8840E60062C38E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3882F8840E60062C38E /* RootView.swift */; };
 		8179D3A02F8840E60062C38E /* PantryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D36E2F8840E60062C38E /* PantryItem.swift */; };
 		8179D3A12F8840E60062C38E /* RecipesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D37F2F8840E60062C38E /* RecipesView.swift */; };
+		8179D3A72F8A88050062C38E /* EditRecipeIngredientView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8179D3A62F8A87F30062C38E /* EditRecipeIngredientView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		81377F752F93C50000627792 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
 		8179D2952F7D04EC0062C38E /* My Pantry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "My Pantry.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		8179D3692F8840E60062C38E /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		8179D36A2F8840E60062C38E /* IngredientMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientMatching.swift; sourceTree = "<group>"; };
@@ -57,6 +60,7 @@
 		8179D3862F8840E60062C38E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8179D3872F8840E60062C38E /* MyPantryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyPantryApp.swift; sourceTree = "<group>"; };
 		8179D3882F8840E60062C38E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		8179D3A62F8A87F30062C38E /* EditRecipeIngredientView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditRecipeIngredientView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -83,6 +87,7 @@
 			children = (
 				8179D2962F7D04EC0062C38E /* Products */,
 				8179D3892F8840E60062C38E /* MyPantryApp */,
+				81377F752F93C50000627792 /* .gitignore */,
 			);
 			sourceTree = "<group>";
 		};
@@ -152,6 +157,7 @@
 		8179D3802F8840E60062C38E /* Recipes */ = {
 			isa = PBXGroup;
 			children = (
+				8179D3A62F8A87F30062C38E /* EditRecipeIngredientView.swift */,
 				8179D37C2F8840E60062C38E /* AddRecipeView.swift */,
 				8179D37D2F8840E60062C38E /* EditRecipeView.swift */,
 				8179D37E2F8840E60062C38E /* RecipeDetailView.swift */,
@@ -261,6 +267,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				81377F762F93C50D00627792 /* .gitignore in Resources */,
 				8179D38A2F8840E60062C38E /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -290,6 +297,7 @@
 				8179D39B2F8840E60062C38E /* EditShoppingItemView.swift in Sources */,
 				8179D39C2F8840E60062C38E /* RecipeDetailView.swift in Sources */,
 				8179D39D2F8840E60062C38E /* PantryView.swift in Sources */,
+				8179D3A72F8A88050062C38E /* EditRecipeIngredientView.swift in Sources */,
 				8179D39E2F8840E60062C38E /* ShoppingItem.swift in Sources */,
 				8179D39F2F8840E60062C38E /* RootView.swift in Sources */,
 				8179D3A02F8840E60062C38E /* PantryItem.swift in Sources */,

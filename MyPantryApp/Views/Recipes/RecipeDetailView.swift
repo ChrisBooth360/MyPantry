@@ -5,9 +5,19 @@ struct RecipeDetailView: View {
     @State private var showingEditRecipe = false
     @State private var showingShoppingAlert = false
     @State private var shoppingAlertMessage = ""
+    @State private var selectedIngredient: RecipeIngredient?
 
     var missingCount: Int {
         recipe.ingredients.filter { !$0.isChecked }.count
+    }
+    
+    var groupedIngredients: [(category: String, items: [RecipeIngredient])] {
+        let categories = ["Main", "Side", "Sauce", "Topping", ""]
+
+        return categories.compactMap { category in
+            let items = recipe.ingredients.filter { $0.category == category }
+            return items.isEmpty ? nil : (category, items)
+        }
     }
 
     var body: some View {
@@ -41,22 +51,54 @@ struct RecipeDetailView: View {
                         .font(.subheadline)
                     }
 
-                    ForEach($recipe.ingredients) { $ingredient in
-                        Button {
-                            ingredient.isChecked.toggle()
-                        } label: {
-                            HStack {
-                                Image(systemName: ingredient.isChecked ? "checkmark.circle.fill" : "circle")
-                                    .foregroundColor(ingredient.isChecked ? .green : .secondary)
+                    ForEach(groupedIngredients, id: \.category) { group in
+                        VStack(alignment: .leading, spacing: 8) {
+                            
+                            // CATEGORY HEADER
+                            if !group.category.isEmpty {
+                                Text(group.category.uppercased())
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.secondary)
+                                    .padding(.top, 8)
+                            }
 
-                                Text(ingredient.name)
-                                    .strikethrough(ingredient.isChecked)
-                                    .foregroundColor(ingredient.isChecked ? .secondary : .primary)
+                            // ITEMS
+                            ForEach(group.items) { item in
+                                if let index = recipe.ingredients.firstIndex(where: { $0.id == item.id }) {
+                                    let binding = $recipe.ingredients[index]
 
-                                Spacer()
+                                    HStack {
+                                        Button {
+                                            binding.isChecked.wrappedValue.toggle()
+                                        } label: {
+                                            Image(systemName: binding.isChecked.wrappedValue ? "checkmark.circle.fill" : "circle")
+                                                .foregroundColor(binding.isChecked.wrappedValue ? .green : .secondary)
+                                        }
+                                        .buttonStyle(.plain)
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(binding.name.wrappedValue)
+                                                .strikethrough(binding.isChecked.wrappedValue)
+                                                .foregroundColor(binding.isChecked.wrappedValue ? .secondary : .primary)
+
+                                            if !binding.quantity.wrappedValue.isEmpty {
+                                                Text(binding.quantity.wrappedValue)
+                                                    .font(.subheadline)
+                                                    .foregroundColor(.secondary)
+                                            }
+                                        }
+
+                                        Spacer()
+                                    }
+                                    .padding(.vertical, 6)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        selectedIngredient = binding.wrappedValue
+                                    }
+                                }
                             }
                         }
-                        .buttonStyle(.plain)
                     }
 
                     Button {
@@ -105,7 +147,15 @@ struct RecipeDetailView: View {
         .sheet(isPresented: $showingEditRecipe) {
             EditRecipeView(recipe: $recipe)
         }
+        .sheet(item: $selectedIngredient) { ingredient in
+            if let index = recipe.ingredients.firstIndex(where: { $0.id == ingredient.id }) {
+                EditRecipeIngredientView(ingredient: $recipe.ingredients[index])
+            }
+        }
         .onAppear {
+            autoCheckPantryIngredients()
+        }
+        .onChange(of: recipe.ingredients) {
             autoCheckPantryIngredients()
         }
         .alert("Shopping List Updated", isPresented: $showingShoppingAlert) {
@@ -117,19 +167,27 @@ struct RecipeDetailView: View {
 
     func autoCheckPantryIngredients() {
         let pantryItems = StorageService.loadPantryItems()
-        let pantryNames = pantryItems.map { normalizeIngredientName($0.name) }
 
-        for index in recipe.ingredients.indices {
-            let ingredientName = normalizeIngredientName(recipe.ingredients[index].name)
+        let pantryNormalized = pantryItems.map {
+            normalizeIngredientName($0.name)
+        }
 
-            let matchFound = pantryNames.contains { pantryName in
-                pantryName == ingredientName ||
-                pantryName.contains(ingredientName) ||
-                ingredientName.contains(pantryName)
+        var updatedIngredients = recipe.ingredients
+
+        for index in updatedIngredients.indices {
+            let ingredientName = normalizeIngredientName(updatedIngredients[index].name)
+
+            let matchFound = pantryNormalized.contains { pantry in
+                pantry == ingredientName ||
+                pantry.contains(ingredientName) ||
+                ingredientName.contains(pantry)
             }
 
-            recipe.ingredients[index].isChecked = matchFound
+            updatedIngredients[index].isChecked = matchFound
         }
+
+        // Only assign once (prevents UI weirdness)
+        recipe.ingredients = updatedIngredients
     }
 
     func addIngredientsToShoppingList() {
