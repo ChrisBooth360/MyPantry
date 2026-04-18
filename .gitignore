@@ -1,17 +1,42 @@
 # Xcode
 DerivedData/
 build/
-
-# User settings
 *.xcuserstate
-*.xcworkspace
 xcuserdata/
+*.xcworkspace
 
 # macOS
 .DS_Store
 
 # Swift Package Manager
 .build/
+Packages/
+Package.pins
+Package.resolved
+
+# CocoaPods
+Pods/
+
+# Carthage
+Carthage/Build/
 
 # Logs
 *.log
+
+# App packaging
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Other
+*.hmap
