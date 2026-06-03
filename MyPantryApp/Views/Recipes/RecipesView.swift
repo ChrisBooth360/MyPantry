@@ -2,41 +2,63 @@ import SwiftUI
 
 struct RecipesView: View {
     let initialCategory: String
-    
+
     @State private var recipes: [Recipe] = []
     @State private var showingAddRecipe = false
     @State private var searchText = ""
     @State private var selectedCategory = "All"
     @State private var showFavoritesOnly = false
     @State private var showReadyToMakeOnly = false
-    
+
+    // MARK: - Categories
+
     var categories: [String] {
         ["All"] + recipeCategories.filter { category in
             recipes.contains { $0.category == category }
         }
     }
-    
+
+    // MARK: - Filtering
+
     var filteredRecipes: [Recipe] {
         recipes
             .filter { recipe in
-                let matchesSearch = searchText.isEmpty || recipe.name.localizedCaseInsensitiveContains(searchText)
-                let matchesCategory = selectedCategory == "All" || recipe.category == selectedCategory
-                let matchesFavorite = !showFavoritesOnly || recipe.isFavorite
-                let matchesReadyToMake = !showReadyToMakeOnly || missingIngredientCount(for: recipe) == 0
+                let matchesSearch =
+                    searchText.isEmpty ||
+                    recipe.name.localizedCaseInsensitiveContains(searchText)
 
-                return matchesSearch && matchesCategory && matchesFavorite && matchesReadyToMake
+                let matchesCategory =
+                    selectedCategory == "All" ||
+                    recipe.category == selectedCategory
+
+                let matchesFavorite =
+                    !showFavoritesOnly ||
+                    recipe.isFavorite
+
+                let matchesReadyToMake =
+                    !showReadyToMakeOnly ||
+                    IngredientMatching.missingCount(
+                        in: recipe,
+                        pantryItems: StorageService.loadPantryItems()
+                    ) == 0
+
+                return matchesSearch &&
+                       matchesCategory &&
+                       matchesFavorite &&
+                       matchesReadyToMake
             }
             .sorted { first, second in
-                let firstCategoryIndex = recipeCategories.firstIndex(of: first.category) ?? recipeCategories.count
-                let secondCategoryIndex = recipeCategories.firstIndex(of: second.category) ?? recipeCategories.count
+                let firstIndex = recipeCategories.firstIndex(of: first.category) ?? recipeCategories.count
+                let secondIndex = recipeCategories.firstIndex(of: second.category) ?? recipeCategories.count
 
-                if firstCategoryIndex == secondCategoryIndex {
+                if firstIndex == secondIndex {
                     return first.name < second.name
                 } else {
-                    return firstCategoryIndex < secondCategoryIndex
+                    return firstIndex < secondIndex
                 }
             }
     }
+
     var groupedRecipes: [(category: String, recipes: [Recipe])] {
         categories.compactMap { category in
             let recipesInCategory = filteredRecipes.filter { $0.category == category }
@@ -44,9 +66,13 @@ struct RecipesView: View {
         }
     }
 
+    // MARK: - Body
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
+
+                // Category Picker
                 Picker("Category", selection: $selectedCategory) {
                     ForEach(categories, id: \.self) { category in
                         Text(category).tag(category)
@@ -55,6 +81,7 @@ struct RecipesView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
 
+                // Filters
                 VStack(spacing: 8) {
                     Toggle(isOn: $showFavoritesOnly) {
                         Label("Show Favorites Only", systemImage: "star.fill")
@@ -66,38 +93,25 @@ struct RecipesView: View {
                 }
                 .padding(.horizontal)
 
+                // List
                 List {
                     ForEach(groupedRecipes, id: \.category) { group in
                         Section(group.category) {
+
                             ForEach(group.recipes) { recipe in
-                                NavigationLink(destination: RecipeDetailView(recipe: binding(for: recipe))) {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(recipe.name)
-                                                .font(.headline)
 
-                                            let missingCount = missingIngredientCount(for: recipe)
+                                let missingCount = IngredientMatching.missingCount(
+                                    in: recipe,
+                                    pantryItems: StorageService.loadPantryItems()
+                                )
 
-                                            if missingCount == 0 {
-                                                Text("Ready to make")
-                                                    .font(.subheadline)
-                                                    .foregroundColor(.green)
-                                            } else {
-                                                Text("Missing \(missingCount) ingredient\(missingCount == 1 ? "" : "s")")
-                                                    .font(.subheadline)
-                                                    .foregroundColor(.orange)
-                                            }
-                                        }
-
-                                        Spacer()
-
-                                        if recipe.isFavorite {
-                                            Image(systemName: "star.fill")
-                                                .foregroundColor(.yellow)
-                                        }
-                                    }
-                                    .padding(.vertical, 6)
-                                    .padding(.vertical, 6)
+                                NavigationLink(
+                                    destination: RecipeDetailView(recipe: binding(for: recipe))
+                                ) {
+                                    RecipeRow(
+                                        recipe: recipe,
+                                        missingCount: missingCount
+                                    )
                                 }
                             }
                             .onDelete { offsets in
@@ -122,34 +136,51 @@ struct RecipesView: View {
             }
             .searchable(text: $searchText, prompt: "Search recipes")
         }
-        
         .onAppear {
             loadRecipes()
-            selectedCategory = initialCategory
         }
         .onChange(of: recipes) {
             saveRecipesToStorage()
         }
     }
-    func deleteRecipe(at offsets: IndexSet) {
-        recipes.remove(atOffsets: offsets)
-        saveRecipesToStorage()
-    }
+
+    // MARK: - Actions
+
     func deleteGroupedRecipes(offsets: IndexSet, recipes groupRecipes: [Recipe]) {
         for offset in offsets {
             let recipeToDelete = groupRecipes[offset]
+
             if let index = recipes.firstIndex(of: recipeToDelete) {
                 recipes.remove(at: index)
             }
         }
+
         saveRecipesToStorage()
     }
+
     func binding(for recipe: Recipe) -> Binding<Recipe> {
         guard let index = recipes.firstIndex(where: { $0.id == recipe.id }) else {
             fatalError("Recipe not found")
         }
         return $recipes[index]
     }
+
+    // MARK: - Persistence
+
+    func saveRecipesToStorage() {
+        StorageService.saveRecipes(recipes)
+    }
+
+    func loadRecipes() {
+        recipes = StorageService.loadRecipes()
+
+        if recipes.isEmpty {
+            loadStarterRecipes()
+        }
+    }
+
+    // MARK: - Starter Data
+
     func loadStarterRecipes() {
         recipes = [
             Recipe(
@@ -163,11 +194,11 @@ struct RecipesView: View {
                     RecipeIngredient(name: "1 tsp garlic")
                 ],
                 steps: [
-                    "Boil the pasta.",
-                    "Cook the onion in a pan.",
-                    "Add chicken and cook through.",
-                    "Pour in cream and garlic.",
-                    "Mix with pasta and serve."
+                    RecipeStep(text: "Boil the pasta."),
+                    RecipeStep(text: "Cook the onion in a pan."),
+                    RecipeStep(text: "Add chicken and cook through."),
+                    RecipeStep(text: "Pour in cream and garlic."),
+                    RecipeStep(text: "Mix with pasta and serve.")
                 ]
             ),
             Recipe(
@@ -180,38 +211,47 @@ struct RecipesView: View {
                     RecipeIngredient(name: "1 tsp cinnamon")
                 ],
                 steps: [
-                    "Mash the bananas.",
-                    "Mix all ingredients together.",
-                    "Spoon into muffin tray.",
-                    "Bake until golden."
+                    RecipeStep(text: "Mash the bananas."),
+                    RecipeStep(text: "Mix all ingredients together."),
+                    RecipeStep(text: "Spoon into muffin tray."),
+                    RecipeStep(text: "Bake until golden.")
                 ]
             )
         ]
     }
-    func saveRecipesToStorage() {
-        StorageService.saveRecipes(recipes)
-    }
+}
 
-    func loadRecipes() {
-        if let savedData = UserDefaults.standard.data(forKey: "savedRecipes"),
-           let decoded = try? JSONDecoder().decode([Recipe].self, from: savedData) {
-            recipes = decoded
-        } else {
-            loadStarterRecipes()
-        }
-    }
-    func isIngredientInPantry(_ ingredient: RecipeIngredient) -> Bool {
-        let pantryItems = StorageService.loadPantryItems()
-        let pantryNormalized = pantryItems.map {
-            normalizeIngredientName($0.name)
-        }
+// MARK: - Row View
 
-        let normalized = normalizeIngredientName(ingredient.name)
+struct RecipeRow: View {
+    let recipe: Recipe
+    let missingCount: Int
 
-        return pantryNormalized.contains {
-            $0 == normalized ||
-            $0.contains(normalized) ||
-            normalized.contains($0)
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+
+                Text(recipe.name)
+                    .font(.headline)
+
+                if missingCount == 0 {
+                    Text("Ready to make")
+                        .font(.subheadline)
+                        .foregroundColor(.green)
+                } else {
+                    Text("Missing \(missingCount) ingredient\(missingCount == 1 ? "" : "s")")
+                        .font(.subheadline)
+                        .foregroundColor(.orange)
+                }
+            }
+
+            Spacer()
+
+            if recipe.isFavorite {
+                Image(systemName: "star.fill")
+                    .foregroundColor(.yellow)
+            }
         }
+        .padding(.vertical, 6)
     }
 }

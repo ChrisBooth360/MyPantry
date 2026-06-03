@@ -145,10 +145,10 @@ struct ShoppingListView: View {
 
         guard !trimmedName.isEmpty else { return }
 
-        let normalizedNewName = normalizeIngredientName(trimmedName)
+        let normalizedNewName = IngredientMatching.normalize(trimmedName)
 
-        if let existingItem = shoppingItems.first(where: {
-            normalizeIngredientName($0.name) == normalizedNewName
+        if let existingItem = shoppingItems.first(where: { item in
+            IngredientMatching.normalize(item.name) == normalizedNewName
         }) {
             pendingDuplicateItem = existingItem
             showingDuplicateAlert = true

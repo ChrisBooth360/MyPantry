@@ -84,10 +84,10 @@ struct PantryView: View {
 
         guard !trimmedName.isEmpty else { return }
 
-        let normalizedNewName = normalizeIngredientName(trimmedName)
+        let normalizedNewName = IngredientMatching.normalize(trimmedName)
 
         let alreadyExists = pantryItems.contains { item in
-            normalizeIngredientName(item.name) == normalizedNewName
+            IngredientMatching.normalize(item.name) == normalizedNewName
         }
 
         guard !alreadyExists else {
